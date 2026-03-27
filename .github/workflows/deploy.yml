@@ -1,0 +1,30 @@
+name: Deploy AKS Privado
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Terraform Apply
+        working-directory: terraform
+        run: |
+          terraform init
+          terraform apply -auto-approve
+
+      - name: Get AKS Credentials (privado)
+        run: |
+          az login --identity
+          az aks get-credentials --resource-group rg-k8s-lab6 --name aks-lab --overwrite-existing
+
+      - name: Deploy Kubernetes
+        working-directory: k8s
+        run: |
+          kubectl apply -f app1-deployment.yaml
+          kubectl apply -f app2-deployment.yaml
+          kubectl apply -f ingress.yaml
